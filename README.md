@@ -40,3 +40,9 @@ docker compose exec -T backend python -m scripts.seed_demo
 `.env.example` 提供三端口、数据库、JWT 和 seed 开关。初次可配置 `DEMO_ADMIN_PASSWORD`、`DEMO_OPERATOR_PASSWORD`、`DEMO_VIEWER_PASSWORD`，关闭演示 `SEED_DEMO=false`。本机可在 `backend/` 安装依赖，配置 `DATABASE_URL`、`REDIS_URL`、`JWT_SECRET`、`PROJECT_ID` 后运行 `uvicorn main:app` 与 `python -m core.queue_worker`。
 
 量化使用过去不超过十二窗的缺刊计数和最近秩分位，优先同星期同档、其次同档、最后同报亭全档。小于六条拒估，零缺和未记录有别。返回计数分位、实际未装车与预留量。数据库中原始票、补刊序号和实物车位独立持久。 `Block` 枚举见 `backend/domain/contracts.py` 和迁移 010。MIT License，见 [LICENSE](LICENSE)。
+
+### 按档回测选估法
+
+每个报亭的早、午两档各自回测。取该期次之前最近十二个同档实测日，从旧到新逐日重放：当天两法都只读更早的记录，两法各满六笔才计为可比日。同星期同档与不限星期同档各取九成分位，少估一份记两分，多估一份记一分，总分低者入选。平手、无可比日或入选法当下样本不足六笔，照原滚动回退估法。新预测换估法时同时换样本。
+
+预测按版本留存：每个 `(kiosk, edition)` 只有一条 `current`，旧版转 `superseded` 且保留当时两法得分（`backtest.scores`）。`GET /kiosks/{code}/editions/{issue}/forecast` 列出全部版本，`.../forecast/versions/{version}` 读旧版。`POST /kiosks/{code}/shortage-history` 补登或更正实测后，对期次晚于该日的现存预测逐条重算并出新版；单条重算失败保留旧版为 `current`。回测期间台账若有新入账，新版沿用原估法、只更新样本（`decision=history_changed_during_backtest`）。

@@ -50,6 +50,20 @@ def forecast(code: str,issue: str,_actor=Depends(allow("operator","admin"))):
         return refill_forecasts.request(c,code,issue)
 
 
+@router.get("/kiosks/{code}/editions/{issue}/forecast")
+def forecast_versions(code: str,issue: str,_actor=Depends(allow())):
+    with transaction() as c:
+        c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        return refill_forecasts.versions(c,code,issue)
+
+
+@router.get("/kiosks/{code}/editions/{issue}/forecast/versions/{version}")
+def forecast_version(code: str,issue: str,version: int,_actor=Depends(allow())):
+    with transaction() as c:
+        c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        return refill_forecasts.version(c,code,issue,version)
+
+
 @router.post("/kiosks/{code}/editions/{issue}/vans/{van}/dispatch",status_code=201)
 def dispatch(code: str,issue: str,van: str,body: DispatchInput,actor=Depends(allow("admin"))):
     with transaction() as c:
